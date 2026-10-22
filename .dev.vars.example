@@ -1,0 +1,10 @@
+SETUP_TOKEN=change-me
+SECURE_COOKIES=0
+# Turnstile (both needed). Cloudflare test keys: site 1x00000000000000000000AA / secret 1x0000000000000000000000000000000AA
+# TURNSTILE_SITE_KEY=
+# TURNSTILE_SECRET_KEY=
+
+# Tadjer licensing (leave PLATFORM_API_URL out to run unmanaged). See docs/PLATFORM_API.md
+# PLATFORM_API_URL=http://127.0.0.1:8788
+# PLATFORM_LICENSE_KEY=dev-license
+# PLATFORM_WEBHOOK_SECRET=dev-webhook-secret

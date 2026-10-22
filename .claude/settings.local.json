@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat vite.config.ts react-router.config.ts tsconfig.json tsconfig.cloudflare.json tsconfig.node.json app/root.tsx app/entry.server.tsx app/lib/i18n.ts app/lib/utils.ts .gitignore | head -400; sed -n 60,200p app/app.css; head -30 app/i18n/en.ts; wc -l app/i18n/*.ts; ls ~/.bun/bin 2>/dev/null; which bun node)",
+      "Read(//home/blur/.bun/bin/**)",
+      "Read(//home/blur/Documents/tadjer/**)",
+      "Bash(sed -i '/\"postinstall\"/d; s/\"db:migrate\": \"wrangler d1 migrations apply DB --remote\",/\"db:migrate\": \"wrangler d1 migrations apply DB --remote\"/' package.json)",
+      "Bash(bun install *)"
+    ]
+  }
+}

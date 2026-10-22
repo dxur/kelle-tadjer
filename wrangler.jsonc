@@ -1,0 +1,53 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "kelle",
+	"main": "./workers/app.ts",
+	"compatibility_date": "2025-10-08",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true,
+	// Custom domain: add your store domain here or in the Cloudflare dashboard.
+	// "routes": [{ "pattern": "kelle.dz", "custom_domain": true }],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "kelle-db",
+			"database_id": "8957774e-bf70-485f-ae90-99c53ea1ce79"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "kelle-media"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "CACHE",
+			"id": "49e5920b25004c32babd3113819a3c96"
+		}
+	],
+	// Background license check against the Tadjer platform API (every 6 hours).
+	"triggers": {
+		"crons": [
+			"0 */6 * * *"
+		]
+	},
+	"vars": {
+		// Set to "1" once you have a custom domain on HTTPS (always true on workers.dev)
+		"SECURE_COOKIES": "1",
+		// Tadjer licensing API base URL. Leave empty to run unmanaged (never locks).
+		"PLATFORM_API_URL": "",
+		// Cloudflare Turnstile public site key (anti-spam on order forms). Needs TURNSTILE_SECRET_KEY too.
+		"TURNSTILE_SITE_KEY": ""
+	}
+	// Secrets (set with `wrangler secret put <NAME>`):
+	//   SETUP_TOKEN            – required to create the first admin account at /admin/setup
+	//   TURNSTILE_SECRET_KEY   – optional; with TURNSTILE_SITE_KEY, enables Turnstile on order forms
+	//   PLATFORM_LICENSE_KEY   – this store's license key for the Tadjer API
+	//   PLATFORM_WEBHOOK_SECRET – shared secret used to verify webhooks from the Tadjer API
+}

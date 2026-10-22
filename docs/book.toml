@@ -1,0 +1,6 @@
+[book]
+authors = ["dxur"]
+language = "en"
+multilingual = false
+src = "src"
+title = "Tadjer — architecture"

@@ -1,0 +1,38 @@
+{
+	"name": "tadjer",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "react-router dev",
+		"build": "react-router build",
+		"preview": "bun run build && vite preview",
+		"deploy": "wrangler d1 migrations apply kelle-db --remote && bun run build && wrangler deploy",
+		"typegen": "wrangler types && react-router typegen",
+		"typecheck": "bun run typegen && tsc -b",
+		"db:migrate:local": "wrangler d1 migrations apply kelle-db --local",
+		"db:migrate": "wrangler d1 migrations apply kelle-db --remote",
+		"db:seed:local": "wrangler d1 execute kelle-db --local --file=seed/wilayas.sql",
+		"db:seed": "wrangler d1 execute kelle-db --remote --command \"$(grep -v '^--' seed/wilayas.sql)\"",
+		"mock:platform": "bun scripts/mock-platform.ts"
+	},
+	"dependencies": {
+		"isbot": "5.1.32",
+		"lucide-react": "^1.47.0",
+		"react": "19.2.1",
+		"react-dom": "19.2.1",
+		"react-router": "7.9.6"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "1.52.1",
+		"@react-router/dev": "7.9.6",
+		"@tailwindcss/vite": "4.1.17",
+		"@types/node": "24.10.1",
+		"@types/react": "19.2.7",
+		"@types/react-dom": "19.2.3",
+		"tailwindcss": "4.1.17",
+		"typescript": "5.9.3",
+		"vite": "^7.0.0",
+		"vite-tsconfig-paths": "5.1.4",
+		"wrangler": "4.127.0"
+	}
+}
