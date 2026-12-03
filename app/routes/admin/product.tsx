@@ -4,156 +4,35 @@ import { useNavigate } from "react-router";
 import { ImageList, LocalizedInput, MoneyInput, PageHeader, td, th } from "~/components/admin/kit";
 import { Button, Card, CardHeader, Field, IconButton, Input, Select, Switch } from "~/components/ui";
 import { readJson, useAdmin, useJsonAction, type ActionResult } from "~/lib/admin";
-import { parseLocalized, pick, type Localized } from "~/lib/i18n";
+import { parseLocalized } from "~/lib/i18n";
 import { formatPercent } from "~/lib/money";
 import { requireAdmin } from "~/lib/server/auth.server";
-import { bump } from "~/lib/server/cache.server";
-import type { ProductRow, VariantRow } from "~/lib/server/catalog.server";
-import { all, envOf, first, now, uid } from "~/lib/server/db.server";
+import { loadProductForm, saveProduct, type ProductForm, type VariantData } from "~/lib/server/catalog.server";
+import { all, envOf } from "~/lib/server/db.server";
 import type { ProductOption } from "~/lib/types";
-import { safeJson, slugify } from "~/lib/utils";
+import { slugify } from "~/lib/utils";
 import type { Route } from "./+types/product";
-
-type VariantData = { sku: string; price: number | null; cost_price: number | null; stock: number; is_active: boolean };
-
-type ProductForm = {
-  id?: string;
-  slug: string;
-  sku: string;
-  category_id: string;
-  name: Localized;
-  description: Localized;
-  price: number;
-  compare_price: number | null;
-  cost_price: number;
-  is_active: boolean;
-  is_featured: boolean;
-  track_stock: boolean;
-  stock: number;
-  images: string[];
-  options: ProductOption[];
-  variants: Record<string, VariantData>;
-};
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "catalog.manage");
   const categories = await all<{ id: string; name: string }>(env.DB, "SELECT id, name FROM categories ORDER BY sort_order");
   const cats = categories.map((c) => ({ id: c.id, name: parseLocalized(c.name) }));
   if (params.id === "new") return { product: null, categories: cats };
 
-  const p = await first<ProductRow>(env.DB, "SELECT * FROM products WHERE id = ?", params.id);
-  if (!p) throw new Response("Not found", { status: 404 });
-  const [images, variants] = await Promise.all([
-    all<{ url: string }>(env.DB, "SELECT url FROM product_images WHERE product_id = ? ORDER BY sort_order", p.id),
-    all<VariantRow>(env.DB, "SELECT * FROM product_variants WHERE product_id = ?", p.id),
-  ]);
-  const product: ProductForm = {
-    id: p.id,
-    slug: p.slug,
-    sku: p.sku ?? "",
-    category_id: p.category_id ?? "",
-    name: parseLocalized(p.name),
-    description: parseLocalized(p.description),
-    price: p.price,
-    compare_price: p.compare_price,
-    cost_price: p.cost_price,
-    is_active: !!p.is_active,
-    is_featured: !!p.is_featured,
-    track_stock: !!p.track_stock,
-    stock: p.stock,
-    images: images.map((i) => i.url),
-    options: safeJson<ProductOption[]>(p.options, []),
-    variants: Object.fromEntries(
-      variants.map((v) => [v.combo, { sku: v.sku ?? "", price: v.price, cost_price: v.cost_price, stock: v.stock, is_active: !!v.is_active }]),
-    ),
-  };
+  const product = await loadProductForm(env, params.id);
+  if (!product) throw new Response("Not found", { status: 404 });
   return { product, categories: cats };
 }
 
 export async function action({ params, request, context }: Route.ActionArgs): Promise<ActionResult> {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "catalog.manage");
   const f = await readJson<ProductForm>(request);
-  const db = env.DB;
-
-  const slug = slugify(f.slug || pick(f.name, "fr") || pick(f.name, "ar"));
-  if (!slug) return { ok: false, error: "slug_required" };
-  if (!Object.values(f.name ?? {}).some((v) => v?.trim())) return { ok: false, error: "name_required" };
-  const clash = await first<{ id: string }>(db, "SELECT id FROM products WHERE slug = ? AND id != ?", slug, params.id);
-  if (clash) return { ok: false, error: "slug_taken" };
-
-  const options = (f.options ?? [])
-    .map((o) => ({ ...o, values: o.values.filter((v) => Object.values(v.label).some(Boolean)) }))
-    .filter((o) => o.values.length);
-  const combos = cartesian(options).map((c) => c.map((v) => v.id).join("|"));
-  const id = params.id === "new" ? uid() : params.id;
-  const t = now();
-  const int = (n: unknown) => Math.max(0, Math.round(Number(n) || 0));
-  const fields = [
-    slug,
-    f.sku?.trim() || null,
-    f.category_id || null,
-    JSON.stringify(f.name),
-    JSON.stringify(f.description ?? {}),
-    int(f.price),
-    f.compare_price ? int(f.compare_price) : null,
-    int(f.cost_price),
-    JSON.stringify(options),
-    f.track_stock ? 1 : 0,
-    Math.round(Number(f.stock) || 0),
-    f.is_active ? 1 : 0,
-    f.is_featured ? 1 : 0,
-  ];
-
-  const statements: D1PreparedStatement[] = [
-    params.id === "new"
-      ? db
-          .prepare(
-            `INSERT INTO products (slug, sku, category_id, name, description, price, compare_price, cost_price, options, track_stock, stock, is_active, is_featured, id, created_at, updated_at, sort_order)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MIN(sort_order), 1) - 1 FROM products))`,
-          )
-          .bind(...fields, id, t, t)
-      : db
-          .prepare(
-            `UPDATE products SET slug = ?, sku = ?, category_id = ?, name = ?, description = ?, price = ?, compare_price = ?, cost_price = ?,
-             options = ?, track_stock = ?, stock = ?, is_active = ?, is_featured = ?, updated_at = ? WHERE id = ?`,
-          )
-          .bind(...fields, t, id),
-    db.prepare("DELETE FROM product_images WHERE product_id = ?").bind(id),
-    ...(f.images ?? []).slice(0, 30).map((url, i) => db.prepare("INSERT INTO product_images (id, product_id, url, sort_order) VALUES (?, ?, ?, ?)").bind(uid(), id, url, i)),
-  ];
-  // variants: remove combos that no longer exist, upsert the rest
-  if (combos.length) {
-    statements.push(db.prepare(`DELETE FROM product_variants WHERE product_id = ? AND combo NOT IN (${combos.map(() => "?").join(",")})`).bind(id, ...combos));
-    for (const combo of combos) {
-      const v = f.variants?.[combo];
-      statements.push(
-        db
-          .prepare(
-            `INSERT INTO product_variants (id, product_id, combo, sku, price, cost_price, stock, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(product_id, combo) DO UPDATE SET sku = excluded.sku, price = excluded.price, cost_price = excluded.cost_price, stock = excluded.stock, is_active = excluded.is_active`,
-          )
-          .bind(
-            uid(),
-            id,
-            combo,
-            v?.sku?.trim() || null,
-            v?.price != null ? int(v.price) : null,
-            v?.cost_price != null ? int(v.cost_price) : null,
-            Math.round(Number(v?.stock) || 0),
-            v?.is_active === false ? 0 : 1,
-          ),
-      );
-    }
-  } else {
-    statements.push(db.prepare("DELETE FROM product_variants WHERE product_id = ?").bind(id));
-  }
-  await db.batch(statements);
-  await bump(env, "catalog");
-  return { ok: true, id };
+  return saveProduct(env, params.id, f);
 }
 
+/** Option-value combinations for the variant table (same grouping as cartesian in catalog.server.ts). */
 function cartesian(options: ProductOption[]) {
   let out: Array<Array<{ id: string; optionIndex: number }>> = [[]];
   options.forEach((o, i) => {

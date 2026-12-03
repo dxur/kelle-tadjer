@@ -3,18 +3,18 @@ import { useState } from "react";
 import { ImageField, LocalizedInput, PageHeader, SortButtons, td, th } from "~/components/admin/kit";
 import { Badge, Button, EmptyState, Field, IconButton, Input, Modal, Switch } from "~/components/ui";
 import { readJson, useAdmin, useJsonAction, type ActionResult } from "~/lib/admin";
-import { pick, type Localized } from "~/lib/i18n";
+import type { Localized } from "~/lib/i18n";
 import { requireAdmin } from "~/lib/server/auth.server";
 import { bump } from "~/lib/server/cache.server";
-import { mapCategory, type CategoryRow } from "~/lib/server/catalog.server";
-import { all, envOf, first, now, uid } from "~/lib/server/db.server";
+import { mapCategory, saveCategory, type CategoryRow } from "~/lib/server/catalog.server";
+import { all, envOf } from "~/lib/server/db.server";
 import type { Category } from "~/lib/types";
 import { slugify } from "~/lib/utils";
 import type { Route } from "./+types/categories";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "catalog.manage");
   const rows = await all<CategoryRow & { product_count: number }>(
     env.DB,
     "SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS product_count FROM categories c ORDER BY c.sort_order, c.created_at",
@@ -24,29 +24,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export async function action({ request, context }: Route.ActionArgs): Promise<ActionResult> {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "catalog.manage");
   const body = await readJson<Partial<Category> & { ids: string[] }>(request);
   const db = env.DB;
-  if (body.intent === "save") {
-    const name = (body.name ?? {}) as Localized;
-    const slug = slugify(body.slug || pick(name, "fr") || pick(name, "ar"));
-    if (!slug) return { ok: false, error: "slug_required" };
-    const clash = await first(db, "SELECT id FROM categories WHERE slug = ? AND id != ?", slug, body.id ?? "");
-    if (clash) return { ok: false, error: "slug_taken" };
-    if (body.id) {
-      await db
-        .prepare("UPDATE categories SET slug = ?, name = ?, image_url = ?, is_active = ? WHERE id = ?")
-        .bind(slug, JSON.stringify(name), body.image_url ?? null, body.is_active === false ? 0 : 1, body.id)
-        .run();
-    } else {
-      await db
-        .prepare(
-          "INSERT INTO categories (id, slug, name, image_url, is_active, sort_order, created_at) VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM categories), ?)",
-        )
-        .bind(uid(), slug, JSON.stringify(name), body.image_url ?? null, body.is_active === false ? 0 : 1, now())
-        .run();
-    }
-  } else if (body.intent === "delete" && body.id) {
+  if (body.intent === "save") return saveCategory(env, body);
+  if (body.intent === "delete" && body.id) {
     await db.prepare("DELETE FROM categories WHERE id = ?").bind(body.id).run();
   } else if (body.intent === "reorder" && Array.isArray(body.ids)) {
     await db.batch(body.ids.map((id, i) => db.prepare("UPDATE categories SET sort_order = ? WHERE id = ?").bind(i + 1, id)));

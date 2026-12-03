@@ -3,6 +3,15 @@
  * ar.ts and fr.ts must provide every key (enforced by TypeScript).
  * Keys: common.* shared · store.* / order.* / landing.* storefront · admin.* back office · error.* action errors
  */
+import * as financeI18n from "./modules/finance";
+import * as mcpI18n from "./modules/mcp";
+import * as ordersI18n from "./modules/orders";
+import * as productionI18n from "./modules/production";
+import * as shippingI18n from "./modules/shipping";
+import * as statusesI18n from "./modules/statuses";
+import * as customersI18n from "./modules/customers";
+import * as adsI18n from "./modules/ads";
+
 const en = {
   // common
   "common.add": "Add",
@@ -476,7 +485,7 @@ const en = {
   "admin.team.currentPassword": "Current password",
   "admin.team.newPassword": "New password",
   "admin.team.members": "Team members",
-  "admin.team.rolesHint": "Staff manage orders, products and pages. Only owners change settings and the team.",
+  "admin.team.rolesHint": "Owners can do everything. Staff only get the permissions you give them — pick a job to start from.",
   "admin.team.add": "Add member",
   "admin.team.role": "Role",
   "admin.team.lastLogin": "Last sign-in",
@@ -577,6 +586,69 @@ const en = {
   "source.direct": "Direct / unknown",
   "admin.products.visitors30": "Visitors (30d)",
   "admin.products.cartAdds": "{count} added to cart",
+
+  // staff, permissions, money & production nav
+  "admin.settings.courier": "Courier",
+  "admin.nav.shipments": "Shipments",
+  "admin.nav.finance": "Finance",
+  "admin.nav.expenses": "Expenses",
+  "admin.nav.customers": "Customers",
+  "admin.nav.profitability": "Profitability",
+  "admin.nav.production": "Production",
+  "admin.nav.materials": "Materials",
+  "admin.nav.suppliers": "Suppliers & workshops",
+  "admin.nav.api": "API & AI (MCP)",
+  "admin.nav.group.money": "Money",
+  "admin.nav.group.production": "Production",
+  "admin.orders.agent": "Agent",
+  "admin.orders.allAgents": "All agents",
+  "admin.orders.mine": "My orders",
+  "admin.orders.unassigned": "Unassigned",
+  "admin.orders.assignTo": "Assign to…",
+  "admin.order.assignedTo": "Assigned to {name}",
+  "admin.order.unassigned": "Unassigned",
+  "admin.order.courierEvent": "Courier update",
+  "error.invalid_agent": "This team member doesn't exist or is disabled",
+  "error.cannot_demote_self": "You can't change your own access",
+  "admin.team.access": "Access",
+  "admin.team.preset": "Job",
+  "admin.team.ownerHint": "Owners can do everything, including settings and the team.",
+  "admin.team.performance": "Last 30 days",
+  "admin.team.handled": "{count} orders",
+  "admin.team.confirmRate": "{rate}% confirmed",
+  "admin.team.deliverRate": "{rate}% delivered",
+  "job.manager": "Manager",
+  "job.confirmation": "Confirmation agent",
+  "job.fulfillment": "Fulfillment / shipping",
+  "job.accountant": "Accountant",
+  "job.production": "Production",
+  "job.custom": "Custom",
+  "perm.group.orders": "Orders",
+  "perm.group.business": "Business",
+  "perm.group.store": "Store",
+  "perm.dashboard.view": "See dashboard (revenue, profit)",
+  "perm.orders.view_all": "See all orders (not only own)",
+  "perm.orders.confirm": "Confirm / cancel orders, edit customer",
+  "perm.orders.fulfill": "Ship orders, mark delivered / returned",
+  "perm.orders.assign": "Assign orders to agents",
+  "perm.orders.export": "Export orders (CSV)",
+  "perm.orders.delete": "Delete orders",
+  "perm.catalog.manage": "Products & categories",
+  "perm.marketing.manage": "Landing pages & ad spend",
+  "perm.shipping.manage": "Delivery prices & courier account",
+  "perm.finance.view": "See costs, margins & finance",
+  "perm.finance.manage": "Record expenses & payments",
+  "perm.production.manage": "Suppliers, materials & workshop batches",
+
+  // feature modules (app/i18n/modules)
+  ...financeI18n.en,
+  ...productionI18n.en,
+  ...shippingI18n.en,
+  ...mcpI18n.en,
+  ...ordersI18n.en,
+  ...statusesI18n.en,
+  ...customersI18n.en,
+  ...adsI18n.en,
 } as const;
 
 export type MessageKey = keyof typeof en;

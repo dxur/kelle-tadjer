@@ -92,13 +92,22 @@ function compact(n: number) {
 }
 
 /** Horizontal share bar list (e.g. status mix). Text in ink, color only on the mark. */
-export function ShareBars({ items, total }: { items: Array<{ key: string; label: string; value: number; color: string }>; total: number }) {
+export function ShareBars({
+  items,
+  total,
+  format = String,
+}: {
+  items: Array<{ key: string; label: string; value: number; color: string }>;
+  total: number;
+  /** How to print a value (counts by default; pass `money` for amounts). */
+  format?: (v: number) => string;
+}) {
   return (
     <ul className="grid gap-2.5">
       {items.map((it) => {
         const pct = total ? it.value / total : 0;
         return (
-          <li key={it.key} className="grid grid-cols-[110px_1fr_64px] items-center gap-3 text-sm">
+          <li key={it.key} className="grid grid-cols-[110px_1fr_auto] items-center gap-3 text-sm">
             <span className="flex items-center gap-2 truncate">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: it.color }} />
               {it.label}
@@ -107,7 +116,7 @@ export function ShareBars({ items, total }: { items: Array<{ key: string; label:
               <span className="block h-full rounded-full" style={{ width: `${pct * 100}%`, background: it.color }} />
             </span>
             <span className="text-end text-muted tabular">
-              {it.value} · {(pct * 100).toFixed(0)}%
+              {format(it.value)} · {(pct * 100).toFixed(0)}%
             </span>
           </li>
         );

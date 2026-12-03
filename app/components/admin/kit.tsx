@@ -358,3 +358,28 @@ export function SortButtons({ onUp, onDown, first, last }: { onUp: () => void; o
 
 export const th = "px-4 py-2.5 text-start text-xs font-semibold text-muted whitespace-nowrap";
 export const td = "px-4 py-3 align-middle";
+
+/**
+ * Filter tabs above a list (orders, shipments, production, suppliers): links, so the filter lives
+ * in the URL. Use this everywhere so list screens look the same — don't hand-roll tab styles.
+ */
+export function TabStrip({ tabs }: { tabs: Array<{ key: string; to: string; label: ReactNode; count?: number; active: boolean }> }) {
+  return (
+    <nav className="-mx-4 mb-4 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+      {tabs.map((tab) => (
+        <Link
+          key={tab.key}
+          to={tab.to}
+          aria-current={tab.active ? "page" : undefined}
+          className={cn(
+            "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition",
+            tab.active ? "bg-primary text-on-primary" : "text-muted hover:bg-black/5 hover:text-fg",
+          )}
+        >
+          {tab.label}
+          {tab.count != null ? <span className="tabular opacity-70">{tab.count}</span> : null}
+        </Link>
+      ))}
+    </nav>
+  );
+}

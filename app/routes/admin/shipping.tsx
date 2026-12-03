@@ -1,5 +1,6 @@
 import { Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { ImportRates } from "~/components/admin/courier-settings";
 import { LocalizedInput, MoneyInput, PageHeader, td, th } from "~/components/admin/kit";
 import { Button, Card, Field, IconButton, Input, Modal, Switch } from "~/components/ui";
 import { readJson, useAdmin, useJsonAction, type ActionResult } from "~/lib/admin";
@@ -7,6 +8,7 @@ import type { Localized } from "~/lib/i18n";
 import { requireAdmin } from "~/lib/server/auth.server";
 import { bump } from "~/lib/server/cache.server";
 import { mapRegion, type RegionRow } from "~/lib/server/catalog.server";
+import { courierView } from "~/lib/server/courier.server";
 import { all, envOf, uid } from "~/lib/server/db.server";
 import type { Region } from "~/lib/types";
 import { cn } from "~/lib/utils";
@@ -14,9 +16,9 @@ import type { Route } from "./+types/shipping";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "shipping.manage");
   const since = Date.now() - 90 * 86_400_000;
-  const [regions, stats] = await Promise.all([
+  const [regions, stats, courier] = await Promise.all([
     all<RegionRow>(env.DB, "SELECT * FROM regions ORDER BY sort_order, CAST(code AS INTEGER)"),
     all<{ region_id: string; orders: number; delivered: number; returned: number }>(
       env.DB,
@@ -24,13 +26,18 @@ export async function loader({ request, context }: Route.LoaderArgs) {
        FROM orders WHERE created_at >= ? GROUP BY region_id`,
       since,
     ),
+    courierView(env),
   ]);
-  return { regions: regions.map(mapRegion), stats: Object.fromEntries(stats.map((s) => [s.region_id, s])) };
+  return {
+    regions: regions.map(mapRegion),
+    stats: Object.fromEntries(stats.map((s) => [s.region_id, s])),
+    courierConfigured: courier.configured,
+  };
 }
 
 export async function action({ request, context }: Route.ActionArgs): Promise<ActionResult> {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "shipping.manage");
   const body = await readJson<{ regions: Region[]; region: Region; id: string }>(request);
   const db = env.DB;
   const int = (n: unknown) => Math.max(0, Math.round(Number(n) || 0));
@@ -100,6 +107,13 @@ export default function Shipping({ loaderData }: Route.ComponentProps) {
           </>
         }
       />
+
+      {loaderData.courierConfigured ? (
+        <Card className="mb-4 flex flex-wrap items-center justify-between gap-3 p-3">
+          <p className="text-sm text-muted">{t("ship.importRatesHint")}</p>
+          <ImportRates />
+        </Card>
+      ) : null}
 
       <Card className="mb-4 flex flex-wrap items-end gap-3 p-3">
         <div className="relative min-w-[200px] flex-1">

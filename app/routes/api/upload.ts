@@ -25,7 +25,7 @@ const hashPrefix = (hash: string) => `m/${hash.slice(0, 2)}/${hash}.`;
  */
 export async function action({ request, context }: Route.ActionArgs) {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, ["catalog.manage", "marketing.manage", "production.manage"]);
   const form = await request.formData();
   const rawHash = String(form.get("hash") ?? "").toLowerCase();
   const hash = HASH.test(rawHash) ? rawHash : null;

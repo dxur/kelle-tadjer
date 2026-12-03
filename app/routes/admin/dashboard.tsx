@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Form, Link, useNavigation, useSubmit } from "react-router";
+import { Form, Link, redirect, useNavigation, useSubmit } from "react-router";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { ColumnChart, ShareBars } from "~/components/admin/chart";
 import { change, PageHeader, StatCard, td, th } from "~/components/admin/kit";
@@ -12,13 +12,15 @@ import { all, envOf } from "~/lib/server/db.server";
 import { getSettings } from "~/lib/server/settings.server";
 import { ORDER_STATUSES, type OrderStatus } from "~/lib/types";
 import { cn, isDay } from "~/lib/utils";
+import { can, homePath } from "~/lib/permissions";
 import type { Route } from "./+types/dashboard";
 
 const PRESETS = ["today", "yesterday", "7d", "30d", "month", "90d"] as const;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  const admin = await requireAdmin(env, request);
+  if (!can(admin, "dashboard.view")) throw redirect(homePath(admin));
   const settings = await getSettings(env);
   const p = new URL(request.url).searchParams;
   const preset = p.get("range") ?? "30d";
@@ -37,7 +39,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 const STATUS_COLOR: Record<OrderStatus, string> = {
   new: "#3b82f6",
   confirmed: "#8b5cf6",
-  no_answer: "#f59e0b",
   shipped: "#06b6d4",
   delivered: "#10b981",
   returned: "#f97316",

@@ -24,7 +24,7 @@ SHA-256, `HttpOnly; SameSite=Lax` cookie, 30 days. Failed logins are rate-limite
 account (8 per 15 min) via KV.
 
 `requireAdmin(env, request, role?, { allowLocked })` is the single guard: session → role
-(`owner` for settings) → same-origin check on mutations → subscription lock. Call it first in every
+(`owner` or a permission — see [Staff & permissions](./permissions.md)) → same-origin check on mutations → subscription lock. Call it first in every
 admin loader and action; `/admin/*` also gets `no-store` and `noindex` headers in the Worker.
 
 ## Shared patterns

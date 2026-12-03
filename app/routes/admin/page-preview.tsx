@@ -10,7 +10,7 @@ import type { Route } from "./+types/page-preview";
 /** Renders any page (including drafts) for admins. The editor streams unsaved changes via postMessage. */
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "marketing.manage");
   const page = await loadPage(env, "id", params.id);
   if (!page) throw new Response("Not found", { status: 404 });
   return loadLanding(env, page.slug, page);

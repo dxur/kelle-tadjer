@@ -31,10 +31,12 @@
 			"id": "49e5920b25004c32babd3113819a3c96"
 		}
 	],
-	// Background license check against the Tadjer platform API (every 6 hours).
+	// Background license check against the Tadjer platform API (every 6 hours), and courier
+	// sync every 30 minutes (only when the courier account has auto-sync on).
 	"triggers": {
 		"crons": [
-			"0 */6 * * *"
+			"0 */6 * * *",
+			"*/30 * * * *"
 		]
 	},
 	"vars": {

@@ -4,7 +4,8 @@ import type { AppEnv } from "./db.server";
 
 export type Range = { from: string; to: string }; // inclusive YYYY-MM-DD in store timezone
 
-export type StatusRow = { status: OrderStatus; n: number; total: number; goods: number; cost: number };
+/** `untouched` = orders of the stage still at the built-in status 'new' (nobody called yet). */
+export type StatusRow = { status: OrderStatus; n: number; total: number; goods: number; cost: number; untouched?: number };
 
 export type Kpis = {
   orders: number;
@@ -15,7 +16,7 @@ export type Kpis = {
   deliveredRevenue: number; // order totals incl. shipping
   deliveredGoods: number; // products only
   grossProfit: number; // delivered goods − product cost
-  pipelineValue: number; // not yet closed (new, confirmed, no_answer, shipped)
+  pipelineValue: number; // not yet closed (stages new, confirmed, shipped)
   aov: number | null;
   spend: number;
   views: number; // page loads
@@ -37,9 +38,11 @@ export function computeKpis(rows: StatusRow[], spend: number, views: number, vis
   const n = (s: OrderStatus) => by[s]?.n ?? 0;
   const orders = rows.reduce((s, r) => s + r.n, 0);
   const confirmedLike = rows.filter((r) => CONFIRMED_LIKE.has(r.status)).reduce((s, r) => s + r.n, 0);
-  const called = orders - n("new");
+  // "no answer", "call back"… are statuses of stage new but the order WAS called: only the plain
+  // 'new' status means untouched (rows without `untouched` fall back to the whole stage)
+  const called = orders - (by.new ? (by.new.untouched ?? by.new.n) : 0);
   const finished = n("delivered") + n("returned");
-  const open = rows.filter((r) => ["new", "confirmed", "no_answer", "shipped"].includes(r.status));
+  const open = rows.filter((r) => ["new", "confirmed", "shipped"].includes(r.status));
   const notCancelled = rows.filter((r) => r.status !== "cancelled");
   const notCancelledCount = notCancelled.reduce((s, r) => s + r.n, 0);
   const deliveredRevenue = by.delivered?.total ?? 0;
@@ -50,7 +53,6 @@ export function computeKpis(rows: StatusRow[], spend: number, views: number, vis
     byStatus: {
       new: n("new"),
       confirmed: n("confirmed"),
-      no_answer: n("no_answer"),
       shipped: n("shipped"),
       delivered: n("delivered"),
       returned: n("returned"),
@@ -103,7 +105,8 @@ export function presetRange(preset: string, tz: string): Range {
 
 export type Scope = { pageId?: string | null };
 
-const STATUS_SQL = `SELECT status, COUNT(*) AS n, SUM(total) AS total, SUM(subtotal - discount) AS goods, SUM(cost_total) AS cost
+const STATUS_SQL = `SELECT status, COUNT(*) AS n, SUM(total) AS total, SUM(subtotal - discount) AS goods, SUM(cost_total) AS cost,
+    COALESCE(SUM(status_key = 'new'), 0) AS untouched
   FROM orders WHERE created_at >= ? AND created_at < ?`;
 
 const OUTCOME_SQL = `COUNT(*) AS orders,

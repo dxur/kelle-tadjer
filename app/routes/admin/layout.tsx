@@ -4,11 +4,19 @@ import {
   Bell,
   Check,
   ChevronDown,
+  Contact,
   CreditCard,
   ExternalLink,
   FileStack,
   FolderTree,
+  Factory,
   Globe,
+  Handshake,
+  Layers,
+  PackageCheck,
+  Plug,
+  Receipt,
+  Wallet,
   Lock,
   LogOut,
   Megaphone,
@@ -22,6 +30,7 @@ import {
   UserRound,
   Users,
   X,
+  Target,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Form, isRouteErrorResponse, Link, NavLink, Outlet, useFetcher, useLocation, useNavigate, useRouteLoaderData } from "react-router";
@@ -34,6 +43,7 @@ import { getNotifications, type AdminNotifications } from "~/lib/server/notifica
 import { getSettings } from "~/lib/server/settings.server";
 import { fontHref } from "~/lib/settings";
 import { cn } from "~/lib/utils";
+import { can, ORDERS_ACCESS, type Permission } from "~/lib/permissions";
 import type { Route } from "./+types/layout";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -98,34 +108,54 @@ export const meta: Route.MetaFunction = ({ data }) => [
   { name: "robots", content: "noindex" },
 ];
 
-type NavItem = { to: string; label: MessageKey; icon: typeof Package; end?: boolean; owner?: boolean };
+/** `need`: "owner", or any one of the listed permissions. No `need` = everyone. */
+type NavItem = { to: string; label: MessageKey; icon: typeof Package; end?: boolean; need?: "owner" | Permission[] };
 const NAV: Array<{ group: MessageKey; items: NavItem[] }> = [
   {
     group: "admin.nav.group.sales",
     items: [
-      { to: "/admin", label: "admin.nav.dashboard", icon: BarChart3, end: true },
-      { to: "/admin/orders", label: "admin.nav.orders", icon: ShoppingCart },
+      { to: "/admin", label: "admin.nav.dashboard", icon: BarChart3, end: true, need: ["dashboard.view"] },
+      { to: "/admin/orders", label: "admin.nav.orders", icon: ShoppingCart, need: ORDERS_ACCESS },
+      { to: "/admin/shipments", label: "admin.nav.shipments", icon: PackageCheck, need: ["orders.fulfill", "shipping.manage"] },
+      { to: "/admin/customers", label: "admin.nav.customers", icon: Contact, need: ["orders.view_all"] },
+    ],
+  },
+  {
+    group: "admin.nav.group.money",
+    items: [
+      { to: "/admin/finance", label: "admin.nav.finance", icon: Wallet, need: ["finance.view"] },
+      { to: "/admin/expenses", label: "admin.nav.expenses", icon: Receipt, need: ["finance.view"] },
+      { to: "/admin/profitability", label: "admin.nav.profitability", icon: Target, need: ["finance.view"] },
+    ],
+  },
+  {
+    group: "admin.nav.group.production",
+    items: [
+      { to: "/admin/production", label: "admin.nav.production", icon: Factory, need: ["production.manage"] },
+      { to: "/admin/materials", label: "admin.nav.materials", icon: Layers, need: ["production.manage"] },
+      { to: "/admin/suppliers", label: "admin.nav.suppliers", icon: Handshake, need: ["production.manage", "finance.manage"] },
     ],
   },
   {
     group: "admin.nav.group.catalog",
     items: [
-      { to: "/admin/products", label: "admin.nav.products", icon: Package },
-      { to: "/admin/categories", label: "admin.nav.categories", icon: FolderTree },
+      { to: "/admin/products", label: "admin.nav.products", icon: Package, need: ["catalog.manage"] },
+      { to: "/admin/categories", label: "admin.nav.categories", icon: FolderTree, need: ["catalog.manage"] },
     ],
   },
   {
     group: "admin.nav.group.growth",
     items: [
-      { to: "/admin/pages", label: "admin.nav.pages", icon: FileStack },
-      { to: "/admin/marketing", label: "admin.nav.marketing", icon: Megaphone },
+      { to: "/admin/pages", label: "admin.nav.pages", icon: FileStack, need: ["marketing.manage"] },
+      { to: "/admin/marketing", label: "admin.nav.marketing", icon: Megaphone, need: ["marketing.manage"] },
     ],
   },
   {
     group: "admin.nav.group.store",
     items: [
-      { to: "/admin/shipping", label: "admin.nav.shipping", icon: Truck },
-      { to: "/admin/settings", label: "admin.nav.settings", icon: Settings, owner: true },
+      { to: "/admin/shipping", label: "admin.nav.shipping", icon: Truck, need: ["shipping.manage"] },
+      { to: "/admin/settings", label: "admin.nav.settings", icon: Settings, need: "owner" },
+      { to: "/admin/api", label: "admin.nav.api", icon: Plug, need: "owner" },
       { to: "/admin/team", label: "admin.nav.team", icon: Users },
       { to: "/admin/billing", label: "admin.nav.billing", icon: CreditCard },
     ],
@@ -213,7 +243,9 @@ function Sidebar({ notifications }: { notifications: AdminNotifications }) {
       </Link>
       <div className="flex-1 overflow-y-auto px-3 pb-4">
         {NAV.map((section) => {
-          const items = section.items.filter((n) => !n.owner || admin.role === "owner");
+          const items = section.items.filter(
+            (n) => !n.need || (n.need === "owner" ? admin.role === "owner" : n.need.some((p) => can(admin, p))),
+          );
           if (!items.length) return null;
           return (
             <div key={section.group} className="mt-4 first:mt-1">

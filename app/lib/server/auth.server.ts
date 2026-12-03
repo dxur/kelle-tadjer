@@ -1,10 +1,22 @@
 import { redirect } from "react-router";
 import type { Locale } from "../i18n";
 import { first, now, run, uid, type AppEnv } from "./db.server";
+import { can, resolvePermissions, type Permission } from "../permissions";
 import { getPlatformState, isLocked } from "./platform.server";
 
 export type AdminRole = "owner" | "staff";
-export type AdminUser = { id: string; email: string; name: string; role: AdminRole; locale: Locale };
+export type AdminUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: AdminRole;
+  locale: Locale;
+  job: string | null;
+  permissions: Permission[];
+};
+type AdminRow = Omit<AdminUser, "permissions"> & { permissions: string | null };
+
+export const toAdminUser = (r: AdminRow): AdminUser => ({ ...r, permissions: resolvePermissions(r.role, r.permissions) });
 
 const COOKIE = "kelle_session";
 const SESSION_DAYS = 30;
@@ -117,24 +129,40 @@ export async function destroySession(env: AppEnv, request: Request) {
 export async function getAdmin(env: AppEnv, request: Request): Promise<AdminUser | null> {
   const token = readCookie(request, COOKIE);
   if (!token) return null;
-  return first<AdminUser>(
+  const row = await first<AdminRow>(
     env.DB,
-    `SELECT a.id, a.email, a.name, a.role, a.locale FROM sessions s
+    `SELECT a.id, a.email, a.name, a.role, a.locale, a.job, a.permissions FROM sessions s
      JOIN admins a ON a.id = s.admin_id
      WHERE s.id = ? AND s.expires_at > ? AND a.is_active = 1`,
     await sha256(token),
     now(),
   );
+  return row ? toAdminUser(row) : null;
+}
+
+/** What a guard asks for: the owner role, one permission, or any one of several. */
+export type Need = "owner" | Permission | Permission[];
+
+export function satisfies(admin: AdminUser, need: Need | undefined) {
+  if (!need) return true;
+  if (need === "owner") return admin.role === "owner";
+  return (Array.isArray(need) ? need : [need]).some((p) => can(admin, p));
+}
+
+/** Throw 403 unless `admin` has `need` — for checks inside an action, per intent. */
+export function assertCan(admin: AdminUser, need: Need) {
+  if (!satisfies(admin, need)) throw new Response("Forbidden", { status: 403 });
 }
 
 /**
  * Guard for every admin loader/action. Also blocks cross-site form posts
- * by requiring a same-origin Origin header on mutations.
+ * by requiring a same-origin Origin header on mutations. `need` is the owner role or the
+ * permission(s) the screen requires (any one of a list is enough).
  */
 export async function requireAdmin(
   env: AppEnv,
   request: Request,
-  role?: AdminRole,
+  need?: Need,
   opts: { allowLocked?: boolean } = {},
 ): Promise<AdminUser> {
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -146,7 +174,7 @@ export async function requireAdmin(
     const url = new URL(request.url);
     throw redirect(`/admin/login?next=${encodeURIComponent(url.pathname + url.search)}`);
   }
-  if (role === "owner" && admin.role !== "owner") throw new Response("Forbidden", { status: 403 });
+  if (!satisfies(admin, need)) throw new Response("Forbidden", { status: 403 });
   // Subscription lapsed: only billing (and account basics) stay reachable.
   if (!opts.allowLocked && isLocked(await getPlatformState(env))) throw redirect("/admin/billing");
   return admin;

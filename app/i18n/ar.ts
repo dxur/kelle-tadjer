@@ -1,4 +1,13 @@
 import type { MessageKey } from "./en";
+import * as financeI18n from "./modules/finance";
+import * as mcpI18n from "./modules/mcp";
+import * as ordersI18n from "./modules/orders";
+import * as productionI18n from "./modules/production";
+import * as shippingI18n from "./modules/shipping";
+import * as statusesI18n from "./modules/statuses";
+import * as customersI18n from "./modules/customers";
+import * as adsI18n from "./modules/ads";
+
 
 const ar: Record<MessageKey, string> = {
   "common.add": "إضافة",
@@ -455,7 +464,7 @@ const ar: Record<MessageKey, string> = {
   "admin.team.currentPassword": "كلمة المرور الحالية",
   "admin.team.newPassword": "كلمة المرور الجديدة",
   "admin.team.members": "أعضاء الفريق",
-  "admin.team.rolesHint": "الموظفون يديرون الطلبات والمنتجات والصفحات. المالك فقط يغيّر الإعدادات والفريق.",
+  "admin.team.rolesHint": "المالك يملك كل الصلاحيات. الموظفون يحصلون فقط على الصلاحيات التي تمنحها لهم — اختر وظيفة كبداية.",
   "admin.team.add": "إضافة عضو",
   "admin.team.role": "الدور",
   "admin.team.lastLogin": "آخر دخول",
@@ -555,6 +564,68 @@ const ar: Record<MessageKey, string> = {
   "source.direct": "مباشر / غير معروف",
   "admin.products.visitors30": "الزوار (30 يوم)",
   "admin.products.cartAdds": "{count} أضافوا للسلة",
+
+  // staff, permissions, money & production nav
+  "admin.settings.courier": "شركة التوصيل",
+  "admin.nav.shipments": "الطرود",
+  "admin.nav.finance": "المالية",
+  "admin.nav.expenses": "المصاريف",
+  "admin.nav.customers": "الزبائن",
+  "admin.nav.profitability": "الربحية",
+  "admin.nav.production": "الإنتاج",
+  "admin.nav.materials": "المواد الخام",
+  "admin.nav.suppliers": "الموردون والورشات",
+  "admin.nav.api": "الربط و الذكاء الاصطناعي (MCP)",
+  "admin.nav.group.money": "المال",
+  "admin.nav.group.production": "الإنتاج",
+  "admin.orders.agent": "الموظف",
+  "admin.orders.allAgents": "كل الموظفين",
+  "admin.orders.mine": "طلباتي",
+  "admin.orders.unassigned": "غير مسندة",
+  "admin.orders.assignTo": "إسناد إلى…",
+  "admin.order.assignedTo": "أُسند إلى {name}",
+  "admin.order.unassigned": "أُلغي الإسناد",
+  "admin.order.courierEvent": "تحديث من شركة التوصيل",
+  "error.invalid_agent": "هذا الموظف غير موجود أو معطل",
+  "error.cannot_demote_self": "لا يمكنك تغيير صلاحياتك بنفسك",
+  "admin.team.access": "الصلاحيات",
+  "admin.team.preset": "الوظيفة",
+  "admin.team.ownerHint": "المالك يملك كل الصلاحيات، بما فيها الإعدادات والفريق.",
+  "admin.team.performance": "آخر 30 يوما",
+  "admin.team.handled": "{count} طلب",
+  "admin.team.confirmRate": "{rate}% مؤكدة",
+  "admin.team.deliverRate": "{rate}% مسلّمة",
+  "job.manager": "مدير",
+  "job.confirmation": "موظف تأكيد",
+  "job.fulfillment": "التجهيز والشحن",
+  "job.accountant": "محاسب",
+  "job.production": "الإنتاج",
+  "job.custom": "مخصص",
+  "perm.group.orders": "الطلبات",
+  "perm.group.business": "الأعمال",
+  "perm.group.store": "المتجر",
+  "perm.dashboard.view": "رؤية لوحة القيادة (المداخيل والأرباح)",
+  "perm.orders.view_all": "رؤية كل الطلبات (وليس طلباته فقط)",
+  "perm.orders.confirm": "تأكيد وإلغاء الطلبات وتعديل الزبون",
+  "perm.orders.fulfill": "شحن الطلبات وتسجيل التسليم / الإرجاع",
+  "perm.orders.assign": "إسناد الطلبات للموظفين",
+  "perm.orders.export": "تصدير الطلبات (CSV)",
+  "perm.orders.delete": "حذف الطلبات",
+  "perm.catalog.manage": "المنتجات والأصناف",
+  "perm.marketing.manage": "صفحات الهبوط ومصاريف الإعلانات",
+  "perm.shipping.manage": "أسعار التوصيل وحساب شركة التوصيل",
+  "perm.finance.view": "رؤية التكاليف والهوامش والمالية",
+  "perm.finance.manage": "تسجيل المصاريف والمدفوعات",
+  "perm.production.manage": "الموردون والمواد ودفعات الورشة",
+
+  ...financeI18n.ar,
+  ...productionI18n.ar,
+  ...shippingI18n.ar,
+  ...mcpI18n.ar,
+  ...ordersI18n.ar,
+  ...statusesI18n.ar,
+  ...customersI18n.ar,
+  ...adsI18n.ar,
 };
 
 export default ar;

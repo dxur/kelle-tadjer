@@ -1,4 +1,13 @@
 import type { MessageKey } from "./en";
+import * as financeI18n from "./modules/finance";
+import * as mcpI18n from "./modules/mcp";
+import * as ordersI18n from "./modules/orders";
+import * as productionI18n from "./modules/production";
+import * as shippingI18n from "./modules/shipping";
+import * as statusesI18n from "./modules/statuses";
+import * as customersI18n from "./modules/customers";
+import * as adsI18n from "./modules/ads";
+
 
 const fr: Record<MessageKey, string> = {
   "common.add": "Ajouter",
@@ -455,7 +464,7 @@ const fr: Record<MessageKey, string> = {
   "admin.team.currentPassword": "Mot de passe actuel",
   "admin.team.newPassword": "Nouveau mot de passe",
   "admin.team.members": "Membres de l'équipe",
-  "admin.team.rolesHint": "Les employés gèrent commandes, produits et pages. Seuls les propriétaires modifient les paramètres et l'équipe.",
+  "admin.team.rolesHint": "Les propriétaires ont tous les droits. Le personnel n'a que les droits que vous lui donnez — partez d'un poste.",
   "admin.team.add": "Ajouter un membre",
   "admin.team.role": "Rôle",
   "admin.team.lastLogin": "Dernière connexion",
@@ -555,6 +564,68 @@ const fr: Record<MessageKey, string> = {
   "source.direct": "Direct / inconnu",
   "admin.products.visitors30": "Visiteurs (30 j)",
   "admin.products.cartAdds": "{count} ajouts au panier",
+
+  // staff, permissions, money & production nav
+  "admin.settings.courier": "Livraison",
+  "admin.nav.shipments": "Expéditions",
+  "admin.nav.finance": "Finances",
+  "admin.nav.expenses": "Dépenses",
+  "admin.nav.customers": "Clients",
+  "admin.nav.profitability": "Rentabilité",
+  "admin.nav.production": "Production",
+  "admin.nav.materials": "Matières",
+  "admin.nav.suppliers": "Fournisseurs & ateliers",
+  "admin.nav.api": "API & IA (MCP)",
+  "admin.nav.group.money": "Argent",
+  "admin.nav.group.production": "Production",
+  "admin.orders.agent": "Agent",
+  "admin.orders.allAgents": "Tous les agents",
+  "admin.orders.mine": "Mes commandes",
+  "admin.orders.unassigned": "Non assignées",
+  "admin.orders.assignTo": "Assigner à…",
+  "admin.order.assignedTo": "Assignée à {name}",
+  "admin.order.unassigned": "Désassignée",
+  "admin.order.courierEvent": "Mise à jour transporteur",
+  "error.invalid_agent": "Ce membre n'existe pas ou est désactivé",
+  "error.cannot_demote_self": "Vous ne pouvez pas modifier vos propres accès",
+  "admin.team.access": "Accès",
+  "admin.team.preset": "Poste",
+  "admin.team.ownerHint": "Les propriétaires ont tous les droits, y compris paramètres et équipe.",
+  "admin.team.performance": "30 derniers jours",
+  "admin.team.handled": "{count} commandes",
+  "admin.team.confirmRate": "{rate}% confirmées",
+  "admin.team.deliverRate": "{rate}% livrées",
+  "job.manager": "Manager",
+  "job.confirmation": "Agent de confirmation",
+  "job.fulfillment": "Préparation / expédition",
+  "job.accountant": "Comptable",
+  "job.production": "Production",
+  "job.custom": "Personnalisé",
+  "perm.group.orders": "Commandes",
+  "perm.group.business": "Gestion",
+  "perm.group.store": "Boutique",
+  "perm.dashboard.view": "Voir le tableau de bord (CA, profit)",
+  "perm.orders.view_all": "Voir toutes les commandes",
+  "perm.orders.confirm": "Confirmer / annuler, modifier le client",
+  "perm.orders.fulfill": "Expédier, marquer livrée / retournée",
+  "perm.orders.assign": "Assigner les commandes",
+  "perm.orders.export": "Exporter les commandes (CSV)",
+  "perm.orders.delete": "Supprimer des commandes",
+  "perm.catalog.manage": "Produits & catégories",
+  "perm.marketing.manage": "Landing pages & pub",
+  "perm.shipping.manage": "Tarifs & compte transporteur",
+  "perm.finance.view": "Voir coûts, marges & finances",
+  "perm.finance.manage": "Saisir dépenses & paiements",
+  "perm.production.manage": "Fournisseurs, matières & lots atelier",
+
+  ...financeI18n.fr,
+  ...productionI18n.fr,
+  ...shippingI18n.fr,
+  ...mcpI18n.fr,
+  ...ordersI18n.fr,
+  ...statusesI18n.fr,
+  ...customersI18n.fr,
+  ...adsI18n.fr,
 };
 
 export default fr;

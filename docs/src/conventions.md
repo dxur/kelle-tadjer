@@ -51,4 +51,5 @@ Things that will bite you, roughly in the order you'll meet them.
 - Order ids are uuids; the public confirmation page relies on that (and masks the phone).
 - Landing pages are intentionally brand-free; the store theme never leaks into them.
 - `pages.hostname` is dead (custom domains removed) — the column stays for a possible comeback.
-- Only `owner` reaches Settings; `staff` gets everything else.
+- Only `owner` reaches Settings, Team and API tokens; `staff` gets what its permissions allow — see
+  [Staff & permissions](./permissions.md). Guard every loader **and** action; hiding a button is not a check.

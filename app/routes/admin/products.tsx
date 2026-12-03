@@ -38,7 +38,7 @@ type Row = {
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "catalog.manage");
   const url = new URL(request.url);
   const q = url.searchParams.get("q")?.trim() ?? "";
   const category = url.searchParams.get("category") ?? "";
@@ -95,7 +95,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export async function action({ request, context }: Route.ActionArgs): Promise<ActionResult> {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "catalog.manage");
   const body = await readJson<{ id: string; ids: string[]; value: boolean }>(request);
   const db = env.DB;
   switch (body.intent) {

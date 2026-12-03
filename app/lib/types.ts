@@ -1,5 +1,6 @@
 import type { Locale, Localized } from "./i18n";
 import type { Theme } from "./settings";
+import { BUILTIN_STATUSES, ORDER_STAGES, type OrderStage } from "./order-status";
 
 // ───────── Catalog ─────────
 export type OptionValue = { id: string; label: Localized; color?: string };
@@ -60,19 +61,13 @@ export type Region = {
 };
 
 // ───────── Orders ─────────
-export const ORDER_STATUSES = ["new", "confirmed", "no_answer", "shipped", "delivered", "returned", "cancelled"] as const;
-export type OrderStatus = (typeof ORDER_STATUSES)[number];
+/** Lifecycle stage of an order (`orders.status`). Team-defined statuses live in lib/order-status.ts. */
+export const ORDER_STATUSES = ORDER_STAGES;
+export type OrderStatus = OrderStage;
 export type ShippingType = "home" | "desk";
 
-export const STATUS_TONE: Record<OrderStatus, string> = {
-  new: "blue",
-  confirmed: "violet",
-  no_answer: "amber",
-  shipped: "cyan",
-  delivered: "green",
-  returned: "orange",
-  cancelled: "red",
-};
+/** Tone of each built-in status. Team statuses carry their own tone (StatusDef.tone). */
+export const STATUS_TONE: Record<string, string> = Object.fromEntries(BUILTIN_STATUSES.map((s) => [s.key, s.tone]));
 
 export type CartLine = {
   productId: string;

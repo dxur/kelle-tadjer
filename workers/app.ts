@@ -2,6 +2,11 @@ import { createRequestHandler } from "react-router";
 import type { AppEnv } from "../app/lib/server/db.server";
 import { PAGE_TTL_SECONDS, pageCacheKey } from "../app/lib/server/page-cache.server";
 import { checkPlatform, getPlatformState, isLocked, isManaged, needsRefresh } from "../app/lib/server/platform.server";
+import { autoSyncShipments } from "../app/lib/server/courier.server";
+import { autoSyncMeta } from "../app/lib/server/meta-ads.server";
+
+const LICENSE_CRON = "0 */6 * * *";
+const COURIER_CRON = "*/30 * * * *";
 
 declare module "react-router" {
   export interface AppLoadContext {
@@ -91,8 +96,13 @@ export default {
     return withSecurityHeaders(response, url);
   },
 
-  /** Cron: refresh the license from the Tadjer API. */
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(checkPlatform(env as AppEnv));
+  /** Crons: courier sync every 30 minutes (when auto-sync is on); license refresh and Meta spend import every 6 hours. */
+  async scheduled(event, env, ctx) {
+    if (event.cron === COURIER_CRON) {
+      ctx.waitUntil(autoSyncShipments(env as AppEnv).catch((e) => console.error("courier sync failed", e)));
+    } else if (event.cron === LICENSE_CRON) {
+      ctx.waitUntil(checkPlatform(env as AppEnv));
+      ctx.waitUntil(autoSyncMeta(env as AppEnv).catch((e) => console.error("meta sync failed", e)));
+    }
   },
 } satisfies ExportedHandler<Env>;

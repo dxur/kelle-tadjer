@@ -16,7 +16,7 @@ import type { Route } from "./+types/pages";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "marketing.manage");
   const settings = await getSettings(env);
   const today = dayKey(Date.now(), settings.timezone);
   const from = addDays(today, -29);
@@ -53,7 +53,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export async function action({ request, context }: Route.ActionArgs): Promise<ActionResult> {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "marketing.manage");
   const body = await readJson<{ id: string; title: string; slug: string; locale: string; product_id: string }>(request);
   const db = env.DB;
   const t = now();

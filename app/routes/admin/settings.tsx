@@ -1,5 +1,8 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
+import { CourierSettings } from "~/components/admin/courier-settings";
+import { StatusSettings } from "~/components/admin/status-settings";
 import { ImageField, LocalizedInput, PageHeader } from "~/components/admin/kit";
 import { FEATURE_ICONS } from "~/components/store/bits";
 import { Badge, Button, Card, CardHeader, Field, IconButton, Input, Select, Switch, Textarea } from "~/components/ui";
@@ -7,6 +10,8 @@ import { readJson, useAdmin, useJsonAction, type ActionResult } from "~/lib/admi
 import { isLocale, LOCALE_LABELS, LOCALES, type MessageKey } from "~/lib/i18n";
 import { requireAdmin } from "~/lib/server/auth.server";
 import { all, envOf, now, uid } from "~/lib/server/db.server";
+import { courierView } from "~/lib/server/courier.server";
+import { getOrderStatuses, saveOrderStatuses, StatusListError } from "~/lib/server/order-status.server";
 import { getSettings, saveSettings } from "~/lib/server/settings.server";
 import { FONTS, mergeSettings, type StoreSettings } from "~/lib/settings";
 import { cn } from "~/lib/utils";
@@ -15,14 +20,16 @@ import type { Route } from "./+types/settings";
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = envOf(context);
   await requireAdmin(env, request, "owner");
-  const [settings, webhookLog] = await Promise.all([
+  const [settings, webhookLog, courier, statuses] = await Promise.all([
     getSettings(env, { fresh: true }),
     all<{ id: string; order_id: string | null; status: number | null; error: string | null; created_at: number }>(
       env.DB,
       "SELECT id, order_id, status, error, created_at FROM webhook_log ORDER BY created_at DESC LIMIT 10",
     ),
+    courierView(env),
+    getOrderStatuses(env),
   ]);
-  return { settings, webhookLog };
+  return { settings, webhookLog, courier, statuses };
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -30,7 +37,17 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export async function action({ request, context }: Route.ActionArgs): Promise<ActionResult> {
   const env = envOf(context);
   await requireAdmin(env, request, "owner");
-  const body = await readJson<{ settings: StoreSettings }>(request);
+  const body = await readJson<{ settings: StoreSettings; statuses?: unknown }>(request);
+
+  if (body.intent === "save-statuses") {
+    try {
+      await saveOrderStatuses(env, body.statuses);
+      return { ok: true };
+    } catch (e) {
+      if (e instanceof StatusListError) return { ok: false, error: e.code };
+      throw e;
+    }
+  }
 
   if (body.intent === "test-webhook") {
     const s = await getSettings(env, { fresh: true });
@@ -70,12 +87,14 @@ export async function action({ request, context }: Route.ActionArgs): Promise<Ac
   return { ok: false, error: "unknown_intent" };
 }
 
-type Tab = "general" | "appearance" | "checkout" | "tracking" | "integrations" | "advanced";
+const TABS = ["general", "appearance", "checkout", "statuses", "courier", "tracking", "integrations", "advanced"] as const;
+type Tab = (typeof TABS)[number];
 
 export default function Settings({ loaderData }: Route.ComponentProps) {
   const { t, date } = useAdmin();
   const [s, setS] = useState<StoreSettings>(loaderData.settings);
-  const [tab, setTab] = useState<Tab>("general");
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "general");
   const [dirty, setDirty] = useState(false);
   const save = useJsonAction({ onSuccess: () => setDirty(false) });
   const test = useJsonAction({ success: "" });
@@ -89,13 +108,19 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
       <PageHeader
         title={t("admin.nav.settings")}
         actions={
-          <Button disabled={!dirty} loading={save.busy} onClick={() => save.submit({ intent: "save", settings: s })}>
-            {t("common.save")}
-          </Button>
+          <>
+          {
+          // The courier and statuses tabs save on their own; this button saves the store settings document.
+          tab === "courier" || tab === "statuses" ? null : (
+            <Button disabled={!dirty} loading={save.busy} onClick={() => save.submit({ intent: "save", settings: s })}>
+              {t("common.save")}
+            </Button>
+          )}
+          </>
         }
       />
       <div className="mb-5 flex gap-1 overflow-x-auto rounded-lg bg-black/5 p-1">
-        {(["general", "appearance", "checkout", "tracking", "integrations", "advanced"] as Tab[]).map((k) => (
+        {TABS.map((k) => (
           <button key={k} onClick={() => setTab(k)} className={cn("shrink-0 flex-1 rounded-md px-3 py-1.5 text-sm font-semibold", tab === k ? "bg-surface shadow-sm" : "text-muted hover:text-fg")}>
             {t(`admin.settings.${k}` as MessageKey)}
           </button>
@@ -253,6 +278,9 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
           </Field>
         </Card>
       ) : null}
+
+      {tab === "statuses" ? <StatusSettings statuses={loaderData.statuses} /> : null}
+      {tab === "courier" ? <CourierSettings courier={loaderData.courier} /> : null}
 
       {tab === "tracking" ? (
         <div className="grid gap-5">

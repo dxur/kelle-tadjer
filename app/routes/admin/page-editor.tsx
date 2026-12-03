@@ -17,7 +17,7 @@ import type { Route } from "./+types/page-editor";
 
 export async function loader({ params, request, context }: Route.LoaderArgs) {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "marketing.manage");
   const page = await loadPage(env, "id", params.id);
   if (!page) throw new Response("Not found", { status: 404 });
   const products = await all<{ id: string; name: string; price: number; is_active: number }>(
@@ -29,7 +29,7 @@ export async function loader({ params, request, context }: Route.LoaderArgs) {
 
 export async function action({ params, request, context }: Route.ActionArgs): Promise<ActionResult> {
   const env = envOf(context);
-  await requireAdmin(env, request);
+  await requireAdmin(env, request, "marketing.manage");
   const body = await readJson<{ page: LandingPage }>(request);
   const p = body.page;
   if (!p) return { ok: false, error: "invalid" };

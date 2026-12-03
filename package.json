@@ -13,6 +13,8 @@
 		"db:migrate": "wrangler d1 migrations apply kelle-db --remote",
 		"db:seed:local": "wrangler d1 execute kelle-db --local --file=seed/wilayas.sql",
 		"db:seed": "wrangler d1 execute kelle-db --remote --command \"$(grep -v '^--' seed/wilayas.sql)\"",
+		"db:seed:communes:local": "wrangler d1 execute kelle-db --local --file=seed/communes.sql",
+		"db:seed:communes": "bun scripts/gen-communes.ts --remote",
 		"mock:platform": "bun scripts/mock-platform.ts"
 	},
 	"dependencies": {
